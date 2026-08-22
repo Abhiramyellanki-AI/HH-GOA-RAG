@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+sentence-transformers
+faiss-cpu
+httpx
+numpy
+pydantic
+python-multipart
+datasets
