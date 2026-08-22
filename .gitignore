@@ -1,0 +1,14 @@
+# Environment & secret keys
+.env
+
+# Python bytecode & cache
+__pycache__/
+*.pyc
+*.pyo
+
+# IDE & Editor settings
+.idea/
+.vscode/
+
+# Sample temporary WAV files
+*.wav

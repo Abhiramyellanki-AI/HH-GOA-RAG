@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voice RAG MVP - MSMARCO-XI Knowledge Base</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0f172a;
+      --bg-card: rgba(30, 41, 59, 0.7);
+      --bg-card-border: rgba(255, 255, 255, 0.1);
+      --accent-primary: #6366f1;
+      --accent-primary-hover: #4f46e5;
+      --accent-glow: rgba(99, 102, 241, 0.35);
+      --accent-green: #10b981;
+      --accent-red: #ef4444;
+      --accent-amber: #f59e0b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --font-family: 'Inter', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top center, #1e1b4b 0%, #0f172a 70%);
+      color: var(--text-main);
+      font-family: var(--font-family);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1100px;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .badge-tag {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      background: rgba(99, 102, 241, 0.15);
+      border: 1px solid var(--accent-primary);
+      border-radius: 9999px;
+      color: #a5b4fc;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #ffffff 0%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1.1rem;
+    }
+
+    /* Grid Layout */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    /* Card Component */
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--bg-card-border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Voice / Input Controls */
+    .voice-control {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 0;
+    }
+
+    .mic-btn {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      border: none;
+      color: white;
+      font-size: 2.2rem;
+      cursor: pointer;
+      box-shadow: 0 0 20px var(--accent-glow);
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mic-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 30px var(--accent-glow);
+    }
+
+    .mic-btn.recording {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    .input-box-wrapper {
+      display: flex;
+      gap: 0.5rem;
+      width: 100%;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 0.8rem 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--bg-card-border);
+      background: rgba(15, 23, 42, 0.6);
+      color: white;
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+    }
+
+    .btn {
+      padding: 0.8rem 1.2rem;
+      border-radius: 10px;
+      background: var(--accent-primary);
+      color: white;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn:hover { background: var(--accent-primary-hover); }
+
+    /* Strategy Selector */
+    .strategy-select {
+      margin-top: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    select {
+      background: rgba(15, 23, 42, 0.8);
+      color: white;
+      border: 1px solid var(--bg-card-border);
+      padding: 0.4rem 0.8rem;
+      border-radius: 6px;
+    }
+
+    /* Demo Quick Questions */
+    .demo-queries {
+      margin-top: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .demo-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--bg-card-border);
+      color: #cbd5e1;
+      padding: 0.5rem 0.8rem;
+      border-radius: 8px;
+      text-align: left;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .demo-btn:hover {
+      background: rgba(99, 102, 241, 0.15);
+      border-color: var(--accent-primary);
+    }
+
+    /* Status Checklist */
+    .pipeline-status {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+      margin-top: 1rem;
+      padding: 0.75rem;
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 10px;
+    }
+
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .status-item.active { color: var(--accent-green); }
+
+    /* Latency Banner */
+    .latency-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .latency-box {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--bg-card-border);
+      border-radius: 10px;
+      padding: 0.75rem;
+      text-align: center;
+    }
+
+    .latency-val {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--accent-green);
+    }
+
+    .latency-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+    }
+
+    /* Answer Display */
+    .answer-box {
+      background: rgba(15, 23, 42, 0.5);
+      border-left: 4px solid var(--accent-primary);
+      padding: 1rem;
+      border-radius: 0 10px 10px 0;
+      margin-bottom: 1rem;
+      line-height: 1.5;
+    }
+
+    .meta-pills {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .pill {
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .pill-green { background: rgba(16, 185, 129, 0.2); color: var(--accent-green); }
+    .pill-amber { background: rgba(245, 158, 11, 0.2); color: var(--accent-amber); }
+    .pill-red { background: rgba(239, 68, 68, 0.2); color: var(--accent-red); }
+
+    /* Sources List */
+    .source-item {
+      background: rgba(15, 23, 42, 0.4);
+      border: 1px solid var(--bg-card-border);
+      padding: 0.75rem;
+      border-radius: 8px;
+      margin-bottom: 0.5rem;
+      font-size: 0.85rem;
+    }
+
+    .source-meta {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      margin-bottom: 0.4rem;
+    }
+
+    /* Benchmark Table */
+    .metrics-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+      font-size: 0.85rem;
+    }
+
+    .metrics-table th, .metrics-table td {
+      padding: 0.6rem;
+      border-bottom: 1px solid var(--bg-card-border);
+      text-align: left;
+    }
+
+    .metrics-table th { color: var(--text-muted); }
+
+    /* Loading Spinner */
+    .spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <div class="badge-tag">HH Goa Task 2 - Voice RAG MVP</div>
+      <h1>Multilingual Voice RAG</h1>
+      <p class="subtitle">MSMARCO-XI Knowledge Base • Sarvam STT • FAISS Vector Search • Guardrails</p>
+    </header>
+
+    <!-- Latency Stats Banner -->
+    <div class="card" style="margin-bottom: 1.5rem;">
+      <div class="card-title">
+        <span>⚡ Latency & Analytics Benchmark</span>
+        <button class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;" onclick="runBenchmark()">Run 35-Query Benchmark</button>
+      </div>
+      <div class="latency-grid">
+        <div class="latency-box">
+          <div class="latency-val" style="color: #a5b4fc;">&lt; 200 ms</div>
+          <div class="latency-label">Target RAG Latency</div>
+        </div>
+        <div class="latency-box">
+          <div class="latency-val" id="val-actual">-- ms</div>
+          <div class="latency-label">Last Query Latency</div>
+        </div>
+        <div class="latency-box">
+          <div class="latency-val" id="val-p50">-- ms</div>
+          <div class="latency-label">P50 Percentile</div>
+        </div>
+        <div class="latency-box">
+          <div class="latency-val" id="val-p100">-- ms</div>
+          <div class="latency-label">P100 (Max Latency)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="grid">
+      
+      <!-- Input Panel -->
+      <div class="card">
+        <div class="card-title">🎙️ Voice & Query Input</div>
+        
+        <div class="voice-control">
+          <button id="mic-btn" class="mic-btn" onclick="toggleRecording()" title="Click to Speak">🎙️</button>
+          <div id="mic-status" style="font-size: 0.85rem; color: var(--text-muted);">Click button to record voice input</div>
+        </div>
+
+        <div class="input-box-wrapper">
+          <input type="text" id="query-input" placeholder="or type your question..." onkeypress="handleKeyPress(event)">
+          <button class="btn" onclick="submitQuery()">Ask</button>
+        </div>
+
+        <div class="strategy-select">
+          <label>Chunk Strategy:</label>
+          <select id="strategy-filter">
+            <option value="all">All Strategies (Sentence, Sliding, Semantic)</option>
+            <option value="sentence">Strategy A: Sentence Aware</option>
+            <option value="sliding">Strategy B: Sliding Window</option>
+            <option value="semantic">Strategy C: Semantic Grouping</option>
+          </select>
+        </div>
+
+        <div style="margin-top: 1.5rem;">
+          <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-muted);">💡 Try Demo Questions:</div>
+          <div class="demo-queries">
+            <button class="demo-btn" onclick="setQuery('What is a mortgage loan?')">1. Relevant Question: "What is a mortgage loan?"</button>
+            <button class="demo-btn" onclick="setQuery('मॉर्गेज लोन क्या है?')">2. Multilingual (Hindi): "मॉर्गेज लोन क्या है?"</button>
+            <button class="demo-btn" onclick="setQuery('What is the secret recipe for quantum teleportation?')">3. Guardrail Refusal Test: "Quantum Teleportation?"</button>
+          </div>
+        </div>
+
+        <!-- Pipeline Step Progress -->
+        <div class="pipeline-status">
+          <div class="status-item" id="st-stt"><span>✓</span> STT</div>
+          <div class="status-item" id="st-ret"><span>✓</span> Retrieval</div>
+          <div class="status-item" id="st-gen"><span>✓</span> Generation</div>
+          <div class="status-item" id="st-grd"><span>✓</span> Guardrails</div>
+        </div>
+      </div>
+
+      <!-- Output Panel -->
+      <div class="card">
+        <div class="card-title">
+          <span>💬 Answer & Evidence</span>
+          <span id="loader" class="spinner" style="display: none;"></span>
+        </div>
+
+        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;">Transcript:</div>
+        <div id="transcript-display" style="font-style: italic; color: #cbd5e1; margin-bottom: 1rem; min-height: 1.2rem;">--</div>
+
+        <div class="meta-pills">
+          <div id="confidence-pill" class="pill pill-amber">Confidence: --%</div>
+          <div id="grounded-pill" class="pill pill-green">Grounded: ✓</div>
+        </div>
+
+        <div class="answer-box" id="answer-display">
+          Submit a voice query or text question to see the RAG response.
+        </div>
+
+        <!-- Detailed Timing Breakdown -->
+        <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem; display: flex; justify-content: space-between;">
+          <span>Retrieval: <b id="t-ret">--</b> ms</span>
+          <span>Generation: <b id="t-gen">--</b> ms</span>
+          <span>Guardrails: <b id="t-grd">--</b> ms</span>
+          <span>Total: <b id="t-tot">--</b> ms</span>
+        </div>
+
+        <div style="font-size: 0.85rem; font-weight: 600; margin-top: 1rem; margin-bottom: 0.5rem;">Top Retrieved Passages (MSMARCO-XI):</div>
+        <div id="sources-container">
+          <div style="font-size: 0.8rem; color: var(--text-muted);">No passages retrieved yet.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    let mediaRecorder;
+    let audioChunks = [];
+    let isRecording = false;
+
+    // Load initial metrics on page load
+    fetchMetrics();
+
+    function setQuery(text) {
+      document.getElementById('query-input').value = text;
+      submitQuery();
+    }
+
+    function handleKeyPress(e) {
+      if (e.key === 'Enter') submitQuery();
+    }
+
+    async function fetchMetrics() {
+      try {
+        const res = await fetch('/api/metrics', { method: 'POST' });
+        const data = await res.json();
+        document.getElementById('val-p50').innerText = data.p50_ms + ' ms';
+        document.getElementById('val-p100').innerText = data.p100_ms + ' ms';
+      } catch (err) {
+        console.warn('Could not fetch metrics:', err);
+      }
+    }
+
+    async function submitQuery() {
+      const query = document.getElementById('query-input').value.trim();
+      if (!query) return;
+
+      const strategy = document.getElementById('strategy-filter').value;
+      document.getElementById('transcript-display').innerText = '"' + query + '"';
+      showLoading(true);
+      resetStatus();
+
+      try {
+        const res = await fetch('/api/query', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: query, strategy_filter: strategy })
+        });
+        const data = await res.json();
+        renderResult(query, data);
+      } catch (err) {
+        alert('Query failed: ' + err.message);
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    async function toggleRecording() {
+      const micBtn = document.getElementById('mic-btn');
+      const micStatus = document.getElementById('mic-status');
+
+      if (!isRecording) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          audioChunks = [];
+
+          mediaRecorder.ondataavailable = event => {
+            audioChunks.push(event.data);
+          };
+
+          mediaRecorder.onstop = async () => {
+            const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+            await sendAudioToBackend(audioBlob);
+          };
+
+          mediaRecorder.start();
+          isRecording = true;
+          micBtn.classList.add('recording');
+          micStatus.innerText = '🔴 Recording... Click again to send';
+        } catch (err) {
+          alert('Microphone access error: ' + err.message);
+        }
+      } else {
+        mediaRecorder.stop();
+        isRecording = false;
+        micBtn.classList.remove('recording');
+        micStatus.innerText = 'Processing audio via Sarvam STT...';
+      }
+    }
+
+    async function sendAudioToBackend(blob) {
+      showLoading(true);
+      resetStatus();
+      document.getElementById('st-stt').classList.add('active');
+
+      const formData = new FormData();
+      formData.append('file', blob, 'recording.wav');
+
+      try {
+        const res = await fetch('/api/voice', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+
+        if (data.error) {
+          document.getElementById('transcript-display').innerText = 'Audio upload error';
+          document.getElementById('answer-display').innerText = data.error + ': ' + (data.detail || data.hint || '');
+          return;
+        }
+
+        document.getElementById('transcript-display').innerText = '"' + (data.transcript || 'No transcript') + '"';
+        if (data.rag_result) {
+          renderResult(data.transcript, data.rag_result);
+        }
+      } catch (err) {
+        alert('Voice endpoint error: ' + err.message);
+      } finally {
+        showLoading(false);
+        document.getElementById('mic-status').innerText = 'Click button to record voice input';
+      }
+    }
+
+    function renderResult(query, data) {
+      // Answer & Status
+      document.getElementById('answer-display').innerText = data.answer;
+      
+      // Grounded & Confidence
+      const confPill = document.getElementById('confidence-pill');
+      const groundPill = document.getElementById('grounded-pill');
+      
+      const confPct = Math.round((data.confidence || 0) * 100);
+      confPill.innerText = 'Confidence: ' + confPct + '%';
+      
+      if (confPct >= 50) {
+        confPill.className = 'pill pill-green';
+      } else {
+        confPill.className = 'pill pill-red';
+      }
+
+      if (data.grounded) {
+        groundPill.innerText = 'Grounded: ✓';
+        groundPill.className = 'pill pill-green';
+      } else {
+        groundPill.innerText = 'Grounded: ✗ Refused';
+        groundPill.className = 'pill pill-red';
+      }
+
+      // Latency Breakdown
+      const bd = data.latency_breakdown || {};
+      document.getElementById('t-ret').innerText = bd.retrieval_ms || 0;
+      document.getElementById('t-gen').innerText = bd.generation_ms || 0;
+      document.getElementById('t-grd').innerText = bd.guardrail_ms || 0;
+      document.getElementById('t-tot').innerText = data.latency_ms || 0;
+      
+      document.getElementById('val-actual').innerText = data.latency_ms + ' ms';
+
+      // Pipeline checkboxes
+      document.getElementById('st-stt').classList.add('active');
+      document.getElementById('st-ret').classList.add('active');
+      document.getElementById('st-gen').classList.add('active');
+      document.getElementById('st-grd').classList.add('active');
+
+      // Render Sources
+      const container = document.getElementById('sources-container');
+      container.innerHTML = '';
+      if (!data.sources || data.sources.length === 0) {
+        container.innerHTML = '<div style="font-size: 0.8rem; color: var(--text-muted);">No passages found.</div>';
+        return;
+      }
+
+      data.sources.forEach((src, i) => {
+        const div = document.createElement('div');
+        div.className = 'source-item';
+        const scorePct = Math.round(src.score * 100);
+        div.innerHTML = `
+          <div class="source-meta">
+            <span>Passage #${i+1} [${src.doc_id}]</span>
+            <span>Strategy: <b>${src.strategy}</b> | Score: <b>${scorePct}%</b></span>
+          </div>
+          <div>${src.text}</div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function resetStatus() {
+      document.querySelectorAll('.status-item').forEach(el => el.classList.remove('active'));
+    }
+
+    function showLoading(show) {
+      document.getElementById('loader').style.display = show ? 'inline-block' : 'none';
+    }
+
+    async function runBenchmark() {
+      showLoading(true);
+      alert('Running 35-query latency benchmark suite. Please wait a few seconds...');
+      try {
+        const res = await fetch('/api/benchmark', { method: 'POST' });
+        const data = await res.json();
+        document.getElementById('val-p50').innerText = data.p50_ms + ' ms';
+        document.getElementById('val-p100').innerText = data.p100_ms + ' ms';
+        alert(`Benchmark complete!\nP50 Latency: ${data.p50_ms} ms\nP70 Latency: ${data.p70_ms} ms\nP100 Latency: ${data.p100_ms} ms`);
+      } catch (err) {
+        alert('Benchmark error: ' + err.message);
+      } finally {
+        showLoading(false);
+      }
+    }
+  </script>
+</body>
+</html>

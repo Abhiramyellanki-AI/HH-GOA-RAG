@@ -1,0 +1,12 @@
+{
+  "num_queries": 35,
+  "target_ms": 200,
+  "p50_ms": 18.92,
+  "p70_ms": 19.77,
+  "p100_ms": 24.05,
+  "avg_retrieval_ms": 18.84,
+  "avg_generation_ms": 0.04,
+  "avg_guardrail_ms": 0.03,
+  "avg_total_ms": 18.91,
+  "timestamp": 1787420572.6899617
+}
