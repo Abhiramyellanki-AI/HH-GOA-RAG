@@ -119,3 +119,8 @@ Open your browser at: **`http://localhost:8000`**
 2. **Multilingual (Hindi) Question**: Click **"2. Multilingual (Hindi)"** -> returns Hindi passage chunks from `MSMARCO-XI` + confidence score.
 3. **Guardrail Refusal**: Click **"3. Guardrail Refusal Test"** ("Quantum Teleportation?") -> triggers **Guardrail A (Low Confidence Refusal)**: *"I couldn't find sufficient information in the knowledge base to answer this reliably."*
 4. **Voice Input**: Click `[ 🎙 Speak ]`, speak your question, and see Sarvam STT transcribe and query the RAG pipeline automatically.
+
+   live link:
+   https://flood-pittsburgh-serial-steven.trycloudflare.com/
+
+   hope i reach Goa
